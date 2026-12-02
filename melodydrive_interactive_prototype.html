@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MelodyDrive — Pick. Learn. Create beyond music.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF8F5;
+      color: #1C1917;
+    }
+    @keyframes pulseBar {
+      0%, 100% { transform: scaleY(0.85); }
+      50% { transform: scaleY(1.08); }
+    }
+    .playing-glow {
+      box-shadow: 0 12px 32px -6px rgba(217, 119, 6, 0.22), 0 0 0 2px #F59E0B;
+    }
+    .note-pill {
+      transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .note-pill.active {
+      transform: scale(1.06);
+      background-color: #D97706 !important;
+      box-shadow: 0 0 14px rgba(217, 119, 6, 0.55);
+      z-index: 10;
+    }
+    /* Custom scrollbar for collection strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-200 selection:text-stone-900">
+
+  <!-- Top Navigation & Session Status -->
+  <header class="sticky top-0 z-30 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-stone-900 text-amber-400 flex items-center justify-center shadow-sm">
+          <!-- Waveform / Play Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-stone-900">MelodyDrive</h1>
+            <span class="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+              Choices-Only Loop
+            </span>
+          </div>
+          <p class="text-xs text-stone-500">Pick. Learn. Create beyond music.</p>
+        </div>
+      </div>
+
+      <!-- Session Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-medium text-stone-600 shadow-2xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="session-key-badge">Key: C Major · 108 BPM</span>
+        </div>
+
+        <button id="btn-tutor-open" type="button"
+          class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-200 text-xs sm:text-sm font-semibold transition shadow-2xs cursor-pointer">
+          <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+          <span>Tutor Recap</span>
+          <span id="tutor-badge" class="hidden ml-0.5 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-500 text-white">New</span>
+        </button>
+
+        <button id="btn-new-seed" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-semibold transition shadow-xs cursor-pointer"
+          title="Start fresh with a new random seed and key">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>New Seed</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Stage -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Journey Step Banner & Iteration Controls -->
+    <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1.5">
+          <span id="round-pill" class="px-2.5 py-0.5 rounded-lg bg-stone-900 text-white text-xs font-bold tracking-wide">
+            ROUND 1 · SEED DISCOVERY
+          </span>
+          <span id="critic-status" class="text-xs font-medium text-stone-500">
+            Critic Agent verified 4 distinct contours
+          </span>
+        </div>
+        <h2 id="prompt-heading" class="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
+          Listen to these 4 melodies and pick the one you simply like best.
+        </h2>
+        <p id="prompt-subtext" class="text-sm text-stone-500 mt-1">
+          No music theory needed. Just tap Play, compare the feel, and choose your favorite direction.
+        </p>
+      </div>
+
+      <!-- Iteration Mutation Toggle (Unlocked after Round 1) -->
+      <div id="mutation-controls" class="hidden flex-col items-start md:items-end gap-1.5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Next Iteration Focus</span>
+        <div class="inline-flex p-1 rounded-xl bg-stone-200/80 border border-stone-300/60" role="group" aria-label="Iteration focus">
+          <button type="button" data-mode="both"
+            class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-stone-900 shadow-2xs">
+            Vary Both
+          </button>
+          <button type="button" data-mode="melody"
+            class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:text-stone-900">
+            Vary Melody
+          </button>
+          <button type="button" data-mode="rhythm"
+            class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:text-stone-900">
+            Vary Rhythm
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inline Tutor Insight Toast / Banner (Appears automatically after 2+ choices) -->
+    <div id="inline-tutor-banner" class="hidden mb-6 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50/70 to-stone-50 border border-amber-200/90 p-4 sm:p-5 shadow-2xs transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Tutor Agent · Pattern Spotted</span>
+              <span id="inline-tutor-tag" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white text-stone-700 border border-amber-200"></span>
+            </div>
+            <p id="inline-tutor-text" class="text-sm text-stone-800 font-medium mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <button id="btn-inline-recap" type="button"
+          class="shrink-0 self-start sm:self-center px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100/60 text-amber-900 border border-amber-300 text-xs font-semibold transition cursor-pointer">
+          Full Learning Card →
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Melody Candidate Grid -->
+    <div id="melody-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <!-- Cards injected dynamically by JS -->
+    </div>
+
+    <!-- Subtle Status / Notification Message Box -->
+    <div id="toast-box" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+      <div id="toast-text" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs sm:text-sm font-medium shadow-lg"></div>
+    </div>
+  </main>
+
+  <!-- Collect & Stitch Mini-Bar (Bottom Dock) -->
+  <footer class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 shadow-[0_-4px_20px_rgba(0,0,0,0.03)]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- Saved Fragments Strip -->
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="shrink-0">
+          <span class="text-xs font-bold uppercase tracking-wider text-stone-400 block">Collection</span>
+          <span id="collection-count" class="text-xs font-semibold text-stone-700">0 / 4 saved</span>
+        </div>
+
+        <div id="collection-list" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 flex-1">
+          <div class="text-xs text-stone-400 italic px-3 py-1.5 rounded-xl border border-dashed border-stone-200">
+            Save favorite fragments from any round to stitch them into a song...
+          </div>
+        </div>
+      </div>
+
+      <!-- Stitch & Create Beyond Music Actions -->
+      <div class="flex items-center gap-2 shrink-0 justify-end">
+        <button id="btn-clear-collection" type="button"
+          class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:text-stone-800 hover:bg-stone-100 transition cursor-pointer">
+          Clear
+        </button>
+        <button id="btn-stitch-play" type="button" disabled
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-stone-200 disabled:text-stone-400 text-stone-950 font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer disabled:cursor-not-allowed">
+          <svg id="stitch-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <span id="stitch-label">Stitch Song</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Post-Choice Tutor Recap & "Beyond the Music" Modal -->
+  <div id="tutor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-xl w-full border border-stone-200 shadow-2xl overflow-hidden animate-[fadeIn_0.18s_ease-out]">
+      <div class="px-6 py-5 bg-stone-900 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Tutor Agent · Symbolic Recap</span>
+          <h3 class="text-lg font-bold mt-0.5">What Your Ears Just Taught You</h3>
+        </div>
+        <button id="btn-tutor-close" type="button" class="p-2 rounded-xl text-stone-400 hover:text-white hover:bg-stone-800 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+        <!-- Dynamic Insights Container -->
+        <div id="tutor-insights-body" class="space-y-3.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- "Beyond the Music" Creator Agent Preview -->
+        <div class="pt-4 border-t border-stone-200">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-stone-500">Creator Agent · Beyond the Music</span>
+            <span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">Creative Prompt Ready</span>
+          </div>
+          <p class="text-xs text-stone-500 mb-3">
+            In MelodyDrive, your chosen track becomes a creative seed for visual and interactive media:
+          </p>
+          <div id="creator-prompt-card" class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-700 leading-relaxed font-medium">
+            <!-- Populated dynamically from user's melody traits -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-stone-50 border-t border-stone-200 flex justify-end">
+        <button id="btn-tutor-done" type="button"
+          class="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition cursor-pointer">
+          Back to Creating
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * MelodyDrive Interactive Prototype
+     * Pure Client-Side Web Audio API + Multi-Agent Symbolic Engine (Composer, Critic, Tutor, Stitching, Creator)
+     */
+
+    // =========================================================================
+    // 1. MUSICAL SCALE & KEY DEFINITIONS
+    // =========================================================================
+    const KEYS = [
+      {
+        name: 'C Major',
+        bpm: 108,
+        // Scale degrees 0..11 spanning C4 to G5 (Major pentatonic + full major sweet notes)
+        // MIDI numbers: C4=60, D4=62, E4=64, F4=65, G4=67, A4=69, B4=71, C5=72, D5=74, E5=76, G5=79
+        scaleMidi: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 79],
+        noteNames: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'G5'],
+        // Warm chord progression for subtle background pad (I - V - vi - IV in C Major)
+        chords: [
+          [48, 55, 60, 64], // C
+          [43, 55, 59, 62], // G
+          [45, 52, 57, 60], // Am
+          [41, 53, 57, 60]  // F
+        ]
+      },
+      {
+        name: 'F Major',
+        bpm: 104,
+        // F4=65, G4=67, A4=69, Bb4=70, C5=72, D5=74, E5=76, F5=77, G5=79, A5=81, C6=84
+        scaleMidi: [65, 67, 69, 70, 72, 74, 76, 77, 79, 81, 84],
+        noteNames: ['F4', 'G4', 'A4', 'Bb4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'C6'],
+        // I - V - vi - IV in F Major (F - C - Dm - Bb)
+        chords: [
+          [53, 60, 65, 69], // F
+          [48, 55, 60, 64], // C
+          [50, 57, 62, 65], // Dm
+          [46, 53, 58, 62]  // Bb
+        ]
+      },
+      {
+        name: 'G Major',
+        bpm: 112,
+        // G4=67, A4=69, B4=71, C5=72, D5=74, E5=76, F#5=78, G5=79, A5=81, B5=83, D6=86
+        scaleMidi: [67, 69, 71, 72, 74, 76, 78, 79, 81, 83, 86],
+        noteNames: ['G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F#5', 'G5', 'A5', 'B5', 'D6'],
+        // I - V - vi - IV in G Major (G - D - Em - C)
+        chords: [
+          [55, 62, 67, 71], // G
+          [50, 57, 62, 66], // D
+          [52, 59, 64, 67], // Em
+          [48, 55, 60, 64]  // C
+        ]
+      }
+    ];
+
+    // Rhythmic templates across 8 eighth-note steps (total = 8 steps = 4 beats / 1 bar)
+    // Each event: { step: 0..7, dur: 1..4 }
+    const RHYTHM_ARCHETYPES = [
+      {
+        id: 'steady',
+        label: 'Steady Pulse',
+        syncopated: false,
+        events: [
+          { step: 0, dur: 1 }, { step: 1, dur: 1 }, { step: 2, dur: 1 }, { step: 3, dur: 1 },
+          { step: 4, dur: 1 }, { step: 5, dur: 1 }, { step: 6, dur: 2 }
+        ]
+      },
+      {
+        id: 'syncopated',
+        label: 'Bouncy Syncopation',
+        syncopated: true,
+        events: [
+          { step: 0, dur: 1.5 }, { step: 1.5, dur: 1.5 }, { step: 3, dur: 1 },
+          { step: 4, dur: 1.5 }, { step: 5.5, dur: 1 }, { step: 6.5, dur: 1.5 }
+        ]
+      },
+      {
+        id: 'lyrical',
+        label: 'Long & Lyrical',
+        syncopated: false,
+        events: [
+          { step: 0, dur: 2 }, { step: 2, dur: 1 }, { step: 3, dur: 1 },
+          { step: 4, dur: 2 }, { step: 6, dur: 2 }
+        ]
+      },
+      {
+        id: 'playful',
+        label: 'Playful Hop',
+        syncopated: true,
+        events: [
+          { step: 0, dur: 1 }, { step: 1, dur: 2 }, { step: 3, dur: 1 },
+          { step: 4, dur: 1 }, { step: 5, dur: 1 }, { step: 6, dur: 2 }
+        ]
+      },
+      {
+        id: 'offbeat',
+        label: 'Syncopated Lift',
+        syncopated: true,
+        events: [
+          { step: 0, dur: 1 }, { step: 1.5, dur: 1.5 }, { step: 3, dur: 2 },
+          { step: 5, dur: 1 }, { step: 6, dur: 2 }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      keyIndex: 0,
+      round: 1,
+      mutationMode: 'both', // 'both' | 'melody' | 'rhythm'
+      candidates: [],
+      pickHistory: [],       // Stores full picked melody objects for Tutor Agent analysis
+      collection: [],        // Up to 4 saved fragments
+      playingId: null,       // Card ID currently playing, or 'STITCH'
+      playbackTimers: [],
+      activeStepMap: {}      // Tracks visual highlight step per card
+    };
+
+    // =========================================================================
+    // 3. WEB AUDIO API SYNTHESIZER (Warm Electric Piano / Marimba + Pad)
+    // =========================================================================
+    let audioCtx = null;
+    let masterGain = null;
+
+    function ensureAudioUnlocked() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.72;
+
+        // Subtle studio compressor for clean, pleasant polyphony
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.01;
+        compressor.release.value = 0.2;
+
+        masterGain.connect(compressor);
+        compressor.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    // Warm electric-piano / marimba hybrid tone
+    function playLeadNote(midi, startTime, durationSec, velocity = 0.26) {
+      if (!audioCtx) return;
+      const freq = midiToFreq(midi);
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const subOsc = audioCtx.createOscillator();
+
+      osc1.type = 'triangle';
+      osc2.type = 'sine';
+      subOsc.type = 'sine';
+
+      osc1.frequency.setValueAtTime(freq, startTime);
+      osc2.frequency.setValueAtTime(freq * 2, startTime); // Harmonic overtone for bell/marimba shimmer
+      subOsc.frequency.setValueAtTime(freq * 0.5, startTime);
+
+      const noteGain = audioCtx.createGain();
+      const overtoneGain = audioCtx.createGain();
+      const subGain = audioCtx.createGain();
+
+      // Bell-like transient on the 2nd harmonic
+      overtoneGain.gain.setValueAtTime(0.16, startTime);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(0.28, durationSec * 0.8));
+
+      subGain.gain.setValueAtTime(0.12, startTime);
+
+      // Warm envelope
+      noteGain.gain.setValueAtTime(0.0001, startTime);
+      noteGain.gain.linearRampToValueAtTime(velocity, startTime + 0.014);
+      noteGain.gain.exponentialRampToValueAtTime(velocity * 0.55, startTime + durationSec * 0.45);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.14);
+
+      osc1.connect(noteGain);
+      osc2.connect(overtoneGain);
+      overtoneGain.connect(noteGain);
+      subOsc.connect(subGain);
+      subGain.connect(noteGain);
+
+      noteGain.connect(masterGain);
+
+      osc1.start(startTime);
+      osc2.start(startTime);
+      subOsc.start(startTime);
+
+      const stopTime = startTime + durationSec + 0.16;
+      osc1.stop(stopTime);
+      osc2.stop(stopTime);
+      subOsc.stop(stopTime);
+    }
+
+    // Soft warm backing chord pad
+    function playPadChord(midiNotes, startTime, durationSec) {
+      if (!audioCtx) return;
+      const padGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(680, startTime);
+
+      padGain.gain.setValueAtTime(0.0001, startTime);
+      padGain.gain.linearRampToValueAtTime(0.065, startTime + 0.12);
+      padGain.gain.setValueAtTime(0.065, startTime + Math.max(0.15, durationSec - 0.18));
+      padGain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.15);
+
+      padGain.connect(filter);
+      filter.connect(masterGain);
+
+      midiNotes.forEach(midi => {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(midiToFreq(midi), startTime);
+        osc.connect(padGain);
+        osc.start(startTime);
+        osc.stop(startTime + durationSec + 0.18);
+      });
+    }
+
+    function stopAllPlayback() {
+      state.playbackTimers.forEach(id => clearTimeout(id));
+      state.playbackTimers = [];
+      state.playingId = null;
+      document.querySelectorAll('.note-pill.active').forEach(el => el.classList.remove('active'));
+      updatePlayButtonVisuals();
+    }
+
+    function playMelodyFragment(melody, onComplete) {
+      ensureAudioUnlocked();
+      stopAllPlayback();
+
+      state.playingId = melody.id;
+      updatePlayButtonVisuals();
+
+      const keyObj = KEYS[state.keyIndex];
+      const eighthSec = (60 / keyObj.bpm) / 2; // 1 step = 1 eighth note (8 steps = 4 beats)
+      const totalDurationSec = 8 * eighthSec;
+      const now = audioCtx.currentTime + 0.04;
+
+      // Play 2 subtle backing chords across the 8 steps (steps 0-3 and steps 4-7)
+      const chordPair = melody.chordIndices || [0, 3];
+      playPadChord(keyObj.chords[chordPair[0]], now, 4 * eighthSec);
+      playPadChord(keyObj.chords[chordPair[1]], now + 4 * eighthSec, 4 * eighthSec);
+
+      // Schedule notes & visual step highlights
+      melody.notes.forEach((n, idx) => {
+        const noteStart = now + n.step * eighthSec;
+        const noteDur = Math.max(0.14, n.dur * eighthSec * 0.92);
+        const midi = keyObj.scaleMidi[n.degree];
+
+        playLeadNote(midi, noteStart, noteDur);
+
+        const delayMs = Math.max(0, (n.step * eighthSec) * 1000);
+        const timerId = setTimeout(() => {
+          if (state.playingId !== melody.id) return;
+          const cardEl = document.querySelector(`[data-card-id="${melody.id}"]`);
+          if (cardEl) {
+            cardEl.querySelectorAll('.note-pill').forEach(p => p.classList.remove('active'));
+            const pill = cardEl.querySelector(`[data-note-idx="${idx}"]`);
+            if (pill) pill.classList.add('active');
+          }
+        }, delayMs);
+        state.playbackTimers.push(timerId);
+      });
+
+      const endTimer = setTimeout(() => {
+        if (state.playingId === melody.id) {
+          stopAllPlayback();
+          if (onComplete) onComplete();
+        }
+      }, totalDurationSec * 1000 + 140);
+      state.playbackTimers.push(endTimer);
+    }
+
+    function playStitchedSong() {
+      if (state.collection.length === 0) return;
+      ensureAudioUnlocked();
+      stopAllPlayback();
+
+      state.playingId = 'STITCH';
+      updatePlayButtonVisuals();
+
+      const keyObj = KEYS[state.keyIndex];
+      const eighthSec = (60 / keyObj.bpm) / 2;
+      const fragmentSec = 8 * eighthSec;
+      const now = audioCtx.currentTime + 0.05;
+
+      // Smooth Stitching Agent progression across saved fragments
+      const stitchProgression = [0, 2, 3, 1]; // I -> vi -> IV -> V
+
+      state.collection.forEach((frag, fragIdx) => {
+        const offsetSec = fragIdx * fragmentSec;
+        const chordIdxA = stitchProgression[fragIdx % stitchProgression.length];
+        const chordIdxB = stitchProgression[(fragIdx + 1) % stitchProgression.length];
+
+        playPadChord(keyObj.chords[chordIdxA], now + offsetSec, 4 * eighthSec);
+        playPadChord(keyObj.chords[chordIdxB], now + offsetSec + 4 * eighthSec, 4 * eighthSec);
+
+        // Highlight active fragment chip in the bottom bar
+        const chipTimer = setTimeout(() => {
+          if (state.playingId !== 'STITCH') return;
+          document.querySelectorAll('.collection-chip').forEach((chip, idx) => {
+            if (idx === fragIdx) {
+              chip.classList.add('ring-2', 'ring-amber-500', 'bg-amber-50');
+            } else {
+              chip.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-50');
+            }
+          });
+        }, offsetSec * 1000);
+        state.playbackTimers.push(chipTimer);
+
+        frag.notes.forEach(n => {
+          let degree = n.degree;
+          // If this is the final fragment in the stitched song, resolve smoothly to tonic (0 or 7)
+          if (fragIdx === state.collection.length - 1 && n === frag.notes[frag.notes.length - 1]) {
+            degree = degree >= 5 ? 7 : 0;
+          }
+          const midi = keyObj.scaleMidi[degree];
+          playLeadNote(midi, now + offsetSec + n.step * eighthSec, Math.max(0.14, n.dur * eighthSec * 0.92));
+        });
+      });
+
+      const totalMs = state.collection.length * fragmentSec * 1000 + 200;
+      const finishTimer = setTimeout(() => {
+        document.querySelectorAll('.collection-chip').forEach(chip => {
+          chip.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-50');
+        });
+        stopAllPlayback();
+      }, totalMs);
+      state.playbackTimers.push(finishTimer);
+    }
+
+    // =========================================================================
+    // 4. COMPOSER AGENT & CRITIC AGENT (Symbolic Melody Generation & Filtering)
+    // =========================================================================
+
+    function clampDegree(d) {
+      return Math.max(0, Math.min(10, Math.round(d)));
+    }
+
+    // Analyze symbolic features of a melody for Critic & Tutor agents
+    function analyzeMelodyTraits(notes) {
+      const degrees = notes.map(n => n.degree);
+      const first = degrees[0];
+      const last = degrees[degrees.length - 1];
+      const avgPitch = degrees.reduce((a, b) => a + b, 0) / degrees.length;
+
+      let upSteps = 0;
+      let downSteps = 0;
+      let maxLeap = 0;
+      for (let i = 1; i < degrees.length; i++) {
+        const diff = degrees[i] - degrees[i - 1];
+        if (diff > 0) upSteps++;
+        if (diff < 0) downSteps++;
+        maxLeap = Math.max(maxLeap, Math.abs(diff));
+      }
+
+      // Tonic resolution: ends on root note (degree 0 or 7)
+      const resolvesToTonic = (last === 0 || last === 7);
+      // Open ending: ends on 2nd, 4th, or 5th degree (indices 1, 3, 4, 8)
+      const isOpenEnding = !resolvesToTonic;
+      // Off-beat / syncopated check
+      const hasSyncopation = notes.some(n => !Number.isInteger(n.step) || (n.step === 1 && n.dur >= 2));
+
+      let contour = 'Balanced Wave';
+      if (last - first >= 2 && upSteps >= downSteps) contour = 'Rising Lift';
+      else if (first - last >= 2 && downSteps >= upSteps) contour = 'Gentle Descent';
+      else if (maxLeap >= 4) contour = 'Expressive Leap';
+      else if (avgPitch >= 6) contour = 'Bright & High';
+
+      return {
+        first,
+        last,
+        avgPitch,
+        upSteps,
+        downSteps,
+        maxLeap,
+        resolvesToTonic,
+        isOpenEnding,
+        hasSyncopation,
+        contour
+      };
+    }
+
+    // Generate a structured seed melody according to a distinct musical archetype
+    function createSeedMelody(archetypeIndex, roundNum) {
+      const rhythm = RHYTHM_ARCHETYPES[archetypeIndex % RHYTHM_ARCHETYPES.length];
+      const count = rhythm.events.length;
+      let degrees = [];
+
+      switch (archetypeIndex) {
+        case 0: // Warm, grounded, resolves to tonic (0)
+          {
+            const base = [0, 2, 4, 5, 4, 2, 0];
+            degrees = rhythm.events.map((_, i) => clampDegree(base[i % base.length] + (Math.random() < 0.35 && i > 0 && i < count - 1 ? 1 : 0)));
+            degrees[0] = 0;
+            degrees[count - 1] = 0;
+          }
+          break;
+        case 1: // Rising hopeful arc, ends open on 5th (degree 4)
+          {
+            const base = [2, 4, 5, 7, 6, 5, 4];
+            degrees = rhythm.events.map((_, i) => clampDegree(base[i % base.length] + (Math.random() < 0.3 ? 1 : 0)));
+            degrees[count - 1] = 4;
+          }
+          break;
+        case 2: // Bright upper register, playful leaps, resolves to upper tonic (7)
+          {
+            const base = [7, 9, 7, 4, 7, 8, 7];
+            degrees = rhythm.events.map((_, i) => clampDegree(base[i % base.length]));
+            degrees[count - 1] = 7;
+          }
+          break;
+        default: // Lyrical call-and-response wave, ends gently on 3rd (degree 2)
+          {
+            const base = [4, 2, 0, 2, 4, 3, 2];
+            degrees = rhythm.events.map((_, i) => clampDegree(base[i % base.length]));
+            degrees[count - 1] = 2;
+          }
+          break;
+      }
+
+      const notes = rhythm.events.map((ev, idx) => ({
+        step: ev.step,
+        dur: ev.dur,
+        degree: degrees[idx]
+      }));
+
+      const traits = analyzeMelodyTraits(notes);
+      const chordOptions = [[0, 3], [0, 1], [2, 3], [3, 0]];
+
+      return {
+        id: `m-${roundNum}-${archetypeIndex}-${Math.random().toString(36).slice(2, 6)}`,
+        round: roundNum,
+        label: `Option ${String.fromCharCode(65 + archetypeIndex)}`,
+        rhythmLabel: rhythm.label,
+        notes,
+        traits,
+        chordIndices: chordOptions[archetypeIndex % chordOptions.length]
+      };
+    }
+
+    // Mutate a picked parent melody into 4 clearly distinct variations
+    function createChildVariation(parent, variantIndex, mode, roundNum) {
+      let events = parent.notes.map(n => ({ step: n.step, dur: n.dur }));
+      let degrees = parent.notes.map(n => n.degree);
+
+      // Apply rhythm variation if mode is 'rhythm' or 'both'
+      if (mode === 'rhythm' || (mode === 'both' && variantIndex % 2 === 1)) {
+        const altRhythms = RHYTHM_ARCHETYPES.filter(r => r.label !== parent.rhythmLabel);
+        const chosenRhythm = altRhythms[(variantIndex + roundNum) % altRhythms.length];
+        events = chosenRhythm.events.map(e => ({ step: e.step, dur: e.dur }));
+        // Resample degrees smoothly to match new event count
+        degrees = events.map((_, idx) => {
+          const mappedIdx = Math.min(parent.notes.length - 1, Math.floor((idx / events.length) * parent.notes.length));
+          return parent.notes[mappedIdx].degree;
+        });
+      }
+
+      // Apply melodic contour variation if mode is 'melody' or 'both'
+      if (mode === 'melody' || mode === 'both') {
+        degrees = degrees.map((deg, idx) => {
+          if (idx === 0) return deg;
+          if (variantIndex === 0) {
+            // Subtle neighbor ornament + resolve to tonic
+            if (idx === degrees.length - 1) return deg >= 5 ? 7 : 0;
+            return clampDegree(deg + (idx % 2 === 1 ? 1 : -1));
+          } else if (variantIndex === 1) {
+            // Lift the second half higher for emotional lift
+            return idx >= Math.floor(degrees.length / 2) ? clampDegree(deg + 2) : deg;
+          } else if (variantIndex === 2) {
+            // Invert middle contour + open ending on 5th (degree 4)
+            if (idx === degrees.length - 1) return 4;
+            const pivot = degrees[0];
+            return clampDegree(pivot - (deg - pivot));
+          } else {
+            // Expressive octave/fifth jump in middle, smooth step ending
+            if (idx === Math.floor(degrees.length / 2)) return clampDegree(deg + 3);
+            if (idx === degrees.length - 1) return 2;
+            return deg;
+          }
+        });
+      } else if (mode === 'rhythm') {
+        // Keep exact pitch sequence shape, vary only rhythmic groove across the 4 options
+        const chosenRhythm = RHYTHM_ARCHETYPES[(variantIndex + roundNum) % RHYTHM_ARCHETYPES.length];
+        events = chosenRhythm.events.map(e => ({ step: e.step, dur: e.dur }));
+        degrees = events.map((_, idx) => {
+          const srcIdx = Math.min(parent.notes.length - 1, Math.round((idx / Math.max(1, events.length - 1)) * (parent.notes.length - 1)));
+          return parent.notes[srcIdx].degree;
+        });
+      }
+
+      const notes = events.map((ev, idx) => ({
+        step: ev.step,
+        dur: ev.dur,
+        degree: clampDegree(degrees[idx])
+      }));
+
+      const traits = analyzeMelodyTraits(notes);
+      const rhythmName = mode === 'melody' ? parent.rhythmLabel : (
+        RHYTHM_ARCHETYPES.find(r => r.events.length === events.length && r.events[0].dur === events[0].dur)?.label || 'Varied Groove'
+      );
+
+      return {
+        id: `m-${roundNum}-${variantIndex}-${Math.random().toString(36).slice(2, 6)}`,
+        round: roundNum,
+        label: `Option ${String.fromCharCode(65 + variantIndex)}`,
+        rhythmLabel: rhythmName,
+        notes,
+        traits,
+        chordIndices: parent.chordIndices
+      };
+    }
+
+    // Critic Agent: measures pairwise distance and eliminates near-duplicates
+    function melodyDistance(m1, m2) {
+      let diff = 0;
+      const len = Math.max(m1.notes.length, m2.notes.length);
+      for (let i = 0; i < len; i++) {
+        const n1 = m1.notes[Math.min(i, m1.notes.length - 1)];
+        const n2 = m2.notes[Math.min(i, m2.notes.length - 1)];
+        diff += Math.abs(n1.degree - n2.degree) + Math.abs(n1.step - n2.step) * 1.5;
+      }
+      return diff / len;
+    }
+
+    function generateFourCandidates(parentMelody = null) {
+      const accepted = [];
+      let attempts = 0;
+
+      while (accepted.length < 4 && attempts < 24) {
+        const idx = accepted.length;
+        const candidate = parentMelody
+          ? createChildVariation(parentMelody, idx, state.mutationMode, state.round)
+          : createSeedMelody(idx, state.round);
+
+        // Critic Agent check: ensure candidate differs enough from existing cards
+        const isDuplicate = accepted.some(existing => melodyDistance(existing, candidate) < 0.85);
+        if (!isDuplicate || attempts > 16) {
+          candidate.label = `Option ${String.fromCharCode(65 + accepted.length)}`;
+          accepted.push(candidate);
+        }
+        attempts++;
+      }
+
+      state.candidates = accepted;
+    }
+
+    // =========================================================================
+    // 5. DETERMINISTIC SYMBOLIC TUTOR AGENT & CREATOR AGENT
+    // =========================================================================
+
+    function computeTutorInsights() {
+      const picks = state.pickHistory;
+      if (picks.length === 0) {
+        return [{
+          badge: 'Ready to Listen',
+          title: 'Make 2–3 choices to unlock your personalized recap',
+          explanation: 'As you pick melodies you naturally enjoy, the Tutor Agent observes patterns in your ear—like how you like phrases to end or how much rhythmic bounce you prefer.'
+        }];
+      }
+
+      const insights = [];
+      const total = picks.length;
+
+      // 1. Cadence / Ending Analysis
+      const tonicCount = picks.filter(m => m.traits.resolvesToTonic).length;
+      const openCount = total - tonicCount;
+
+      if (tonicCount >= Math.ceil(total * 0.6)) {
+        insights.push({
+          badge: `${tonicCount}/${total} Picks · Cadence`,
+          title: 'You gravitate toward resolved, grounded endings',
+          explanation: 'You kept choosing melodies that return to the home note (the tonic). In music, that is called an authentic/tonic cadence—it creates a satisfying feeling of arrival and completion.'
+        });
+      } else if (openCount >= Math.ceil(total * 0.6)) {
+        insights.push({
+          badge: `${openCount}/${total} Picks · Open Ending`,
+          title: 'You prefer cliffhanger endings that keep momentum going',
+          explanation: 'Most of your picks pause on the 3rd or 5th scale note instead of landing back on the root. Musicians call this a half/open cadence—it makes a melody feel curious and ready to continue.'
+        });
+      }
+
+      // 2. Rhythmic Syncopation Analysis
+      const syncopatedCount = picks.filter(m => m.traits.hasSyncopation).length;
+      if (syncopatedCount >= Math.ceil(total * 0.6)) {
+        insights.push({
+          badge: `${syncopatedCount}/${total} Picks · Rhythm`,
+          title: 'Your ear favors syncopation and off-beat groove',
+          explanation: 'You consistently picked patterns where notes land slightly ahead of or between the main beats. That off-beat accent is syncopation—the secret behind bouncy, modern pop and game themes.'
+        });
+      } else {
+        insights.push({
+          badge: `${total - syncopatedCount}/${total} Picks · Rhythm`,
+          title: 'You enjoy clear, steady rhythmic phrasing',
+          explanation: 'You leaned toward melodies whose notes align cleanly with the pulse. This gives your track a singable, calm structure that is easy for listeners to remember.'
+        });
+      }
+
+      // 3. Melodic Contour / Register Analysis
+      const avgRegister = picks.reduce((sum, m) => sum + m.traits.avgPitch, 0) / total;
+      const latestContour = picks[picks.length - 1].traits.contour;
+      insights.push({
+        badge: `Contour · ${latestContour}`,
+        title: avgRegister >= 5.2 ? 'Bright upper-register melodies catch your attention' : 'Warm mid-register melodies fit your taste',
+        explanation: avgRegister >= 5.2
+          ? 'Your selections spend more time in the upper half of the scale, giving the music an uplifting, airy energy.'
+          : 'Your selections sit comfortably in the middle vocal range, creating a warm, intimate storytelling feel.'
+      });
+
+      return insights;
+    }
+
+    function buildCreatorPrompt() {
+      const keyObj = KEYS[state.keyIndex];
+      const latest = state.pickHistory[state.pickHistory.length - 1] || state.candidates[0];
+      const mood = latest.traits.avgPitch >= 5.2 ? 'bright, uplifting' : 'warm, reflective';
+      const pace = latest.traits.hasSyncopation ? 'playful, rhythmic momentum' : 'steady, cinematic flow';
+
+      return `“A ${mood} short scene in ${keyObj.name} (${keyObj.bpm} BPM) with ${pace} — ideal for a sunlit travel montage, an indie game exploration loop, or a cozy animated title sequence.”`;
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING & EVENT HANDLERS
+    // =========================================================================
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-text');
+      text.textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(box._hideTimer);
+      box._hideTimer = setTimeout(() => {
+        box.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function updatePlayButtonVisuals() {
+      // Update each candidate card's play button & border glow
+      state.candidates.forEach(m => {
+        const card = document.querySelector(`[data-card-id="${m.id}"]`);
+        if (!card) return;
+        const playBtn = card.querySelector('.btn-play');
+        const playLabel = card.querySelector('.play-label');
+        const playIcon = card.querySelector('.play-icon');
+
+        if (state.playingId === m.id) {
+          card.classList.add('playing-glow');
+          playBtn.classList.remove('bg-stone-100', 'text-stone-800', 'hover:bg-stone-200');
+          playBtn.classList.add('bg-amber-500', 'text-stone-950');
+          playLabel.textContent = 'Stop';
+          playIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5" />';
+        } else {
+          card.classList.remove('playing-glow');
+          playBtn.classList.add('bg-stone-100', 'text-stone-800', 'hover:bg-stone-200');
+          playBtn.classList.remove('bg-amber-500', 'text-stone-950');
+          playLabel.textContent = 'Listen';
+          playIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
+        }
+      });
+
+      // Update Stitch Song button
+      const stitchBtn = document.getElementById('btn-stitch-play');
+      const stitchLabel = document.getElementById('stitch-label');
+      const stitchIcon = document.getElementById('stitch-icon');
+      if (state.playingId === 'STITCH') {
+        stitchLabel.textContent = 'Stop Song';
+        stitchIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5" />';
+      } else {
+        stitchLabel.textContent = state.collection.length > 0 ? `Stitch Song (${state.collection.length})` : 'Stitch Song';
+        stitchIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
+      }
+    }
+
+    function renderMelodyCards() {
+      const grid = document.getElementById('melody-grid');
+      const keyObj = KEYS[state.keyIndex];
+      grid.innerHTML = '';
+
+      state.candidates.forEach(melody => {
+        const isSaved = state.collection.some(item => item.id === melody.id);
+
+        const card = document.createElement('div');
+        card.setAttribute('data-card-id', melody.id);
+        card.className = 'bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs hover:border-stone-300 transition-all flex flex-col justify-between gap-4';
+
+        // Build 8-step piano-roll visual bars
+        const noteBarsHtml = melody.notes.map((n, idx) => {
+          const leftPct = (n.step / 8) * 100;
+          const widthPct = Math.max(8, (n.dur / 8) * 100 - 1.2);
+          // Scale degree 0..10 mapped to vertical bottom position 8%..78%
+          const bottomPct = 8 + (n.degree / 10) * 68;
+          const noteName = keyObj.noteNames[n.degree];
+
+          return `
+            <div data-note-idx="${idx}"
+              style="left: ${leftPct}%; width: ${widthPct}%; bottom: ${bottomPct}%;"
+              class="note-pill absolute h-5 rounded-md bg-stone-800 text-white text-[10px] font-bold flex items-center justify-center shadow-2xs select-none">
+              ${noteName}
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div>
+            <!-- Card Top Row -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-900 text-xs font-extrabold">
+                  ${melody.label}
+                </span>
+                <span class="text-xs font-medium text-stone-500">
+                  ${melody.traits.contour} · ${melody.rhythmLabel}
+                </span>
+              </div>
+
+              <button type="button" class="btn-save inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                isSaved
+                  ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                  : 'text-stone-500 hover:text-stone-900 hover:bg-stone-100 border border-transparent'
+              }" title="Save fragment to collection">
+                <svg class="w-3.5 h-3.5" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                </svg>
+                <span>${isSaved ? 'Saved' : 'Save'}</span>
+              </button>
+            </div>
+
+            <!-- Visual Note Roll -->
+            <div class="relative h-28 w-full rounded-xl bg-stone-50 border border-stone-200/80 overflow-hidden p-2">
+              <!-- Subtle 4-beat vertical grid lines -->
+              <div class="absolute inset-0 grid grid-cols-4 pointer-events-none">
+                <div class="border-r border-stone-200/60"></div>
+                <div class="border-r border-stone-200/60"></div>
+                <div class="border-r border-stone-200/60"></div>
+                <div></div>
+              </div>
+              <!-- Subtle horizontal pitch reference lines -->
+              <div class="absolute inset-x-0 top-1/3 border-t border-dashed border-stone-200/70 pointer-events-none"></div>
+              <div class="absolute inset-x-0 top-2/3 border-t border-dashed border-stone-200/70 pointer-events-none"></div>
+              ${noteBarsHtml}
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2.5 pt-1">
+            <button type="button"
+              class="btn-play flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-bold transition cursor-pointer">
+              <svg class="play-icon w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span class="play-label">Listen</span>
+            </button>
+
+            <button type="button"
+              class="btn-pick flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition shadow-2xs cursor-pointer">
+              <span>Pick This One</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+          </div>
+        `;
+
+        // Bind card actions
+        card.querySelector('.btn-play').addEventListener('click', () => {
+          if (state.playingId === melody.id) {
+            stopAllPlayback();
+          } else {
+            playMelodyFragment(melody);
+          }
+        });
+
+        card.querySelector('.btn-pick').addEventListener('click', () => {
+          handlePickMelody(melody);
+        });
+
+        card.querySelector('.btn-save').addEventListener('click', () => {
+          toggleSaveFragment(melody);
+        });
+
+        grid.appendChild(card);
+      });
+
+      updatePlayButtonVisuals();
+    }
+
+    function handlePickMelody(chosenMelody) {
+      stopAllPlayback();
+      state.pickHistory.push(chosenMelody);
+      state.round += 1;
+
+      // Update header & unlock iteration mode toggles
+      document.getElementById('round-pill').textContent = `ROUND ${state.round} · ITERATING ON ${chosenMelody.label.toUpperCase()}`;
+      document.getElementById('prompt-heading').textContent = `Here are 4 fresh variations inspired by your Round ${state.round - 1} pick.`;
+      document.getElementById('prompt-subtext').textContent = `Compare how each option shifts the feel, or toggle whether to vary melody, rhythm, or both.`;
+      document.getElementById('mutation-controls').classList.remove('hidden');
+      document.getElementById('mutation-controls').classList.add('flex');
+
+      // Generate next 4 candidates derived from chosen melody
+      generateFourCandidates(chosenMelody);
+      renderMelodyCards();
+
+      // Automatically play Option A after a short beat so the iteration feels alive
+      setTimeout(() => {
+        if (state.candidates[0]) playMelodyFragment(state.candidates[0]);
+      }, 180);
+
+      // Post-Choice Learning Loop: surface Tutor Agent insight after 2+ choices
+      if (state.pickHistory.length >= 2) {
+        const insights = computeTutorInsights();
+        const topInsight = insights[0];
+        const banner = document.getElementById('inline-tutor-banner');
+        document.getElementById('inline-tutor-tag').textContent = topInsight.badge;
+        document.getElementById('inline-tutor-text').textContent = `${topInsight.title} — ${topInsight.explanation}`;
+        banner.classList.remove('hidden');
+        document.getElementById('tutor-badge').classList.remove('hidden');
+      }
+    }
+
+    function toggleSaveFragment(melody) {
+      const existingIdx = state.collection.findIndex(item => item.id === melody.id);
+      if (existingIdx >= 0) {
+        state.collection.splice(existingIdx, 1);
+        showToast('Removed fragment from collection');
+      } else {
+        if (state.collection.length >= 4) {
+          showToast('Collection holds up to 4 fragments — remove one first');
+          return;
+        }
+        state.collection.push({
+          ...melody,
+          savedLabel: `R${melody.round}·${melody.label.replace('Option ', '')}`
+        });
+        showToast(`Saved ${melody.label} (Round ${melody.round}) to collection`);
+      }
+      renderMelodyCards();
+      renderCollectionBar();
+    }
+
+    function renderCollectionBar() {
+      const listEl = document.getElementById('collection-list');
+      const countEl = document.getElementById('collection-count');
+      const stitchBtn = document.getElementById('btn-stitch-play');
+      const clearBtn = document.getElementById('btn-clear-collection');
+
+      countEl.textContent = `${state.collection.length} / 4 saved`;
+      stitchBtn.disabled = state.collection.length === 0;
+      updatePlayButtonVisuals();
+
+      if (state.collection.length === 0) {
+        clearBtn.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="text-xs text-stone-400 italic px-3 py-1.5 rounded-xl border border-dashed border-stone-200">
+            Save favorite fragments from any round to stitch them into a song...
+          </div>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      listEl.innerHTML = state.collection.map((frag, idx) => `
+        <div class="collection-chip inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100 border border-stone-200 text-xs font-semibold text-stone-800 shrink-0 transition">
+          <span class="w-4 h-4 rounded-full bg-stone-900 text-amber-400 text-[10px] font-bold flex items-center justify-center">
+            ${idx + 1}
+          </span>
+          <span>${frag.savedLabel} (${frag.traits.contour})</span>
+          <button type="button" data-remove-idx="${idx}" class="text-stone-400 hover:text-stone-800 ml-0.5 cursor-pointer" title="Remove">
+            ×
+          </button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-remove-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.getAttribute('data-remove-idx'), 10);
+          state.collection.splice(i, 1);
+          renderMelodyCards();
+          renderCollectionBar();
+        });
+      });
+    }
+
+    function openTutorModal() {
+      const modal = document.getElementById('tutor-modal');
+      const body = document.getElementById('tutor-insights-body');
+      const creatorCard = document.getElementById('creator-prompt-card');
+
+      const insights = computeTutorInsights();
+      body.innerHTML = insights.map(item => `
+        <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80">
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-white px-2.5 py-0.5 rounded-full border border-amber-200 mb-1.5">
+            ${item.badge}
+          </span>
+          <h4 class="text-sm font-bold text-stone-900">${item.title}</h4>
+          <p class="text-xs sm:text-sm text-stone-600 mt-1 leading-relaxed">${item.explanation}</p>
+        </div>
+      `).join('');
+
+      creatorCard.textContent = buildCreatorPrompt();
+
+      document.getElementById('tutor-badge').classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTutorModal() {
+      const modal = document.getElementById('tutor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetWithNewSeed() {
+      stopAllPlayback();
+      state.keyIndex = (state.keyIndex + 1) % KEYS.length;
+      state.round = 1;
+      state.mutationMode = 'both';
+      state.pickHistory = [];
+      state.collection = [];
+
+      const keyObj = KEYS[state.keyIndex];
+      document.getElementById('session-key-badge').textContent = `Key: ${keyObj.name} · ${keyObj.bpm} BPM`;
+      document.getElementById('round-pill').textContent = 'ROUND 1 · SEED DISCOVERY';
+      document.getElementById('prompt-heading').textContent = 'Listen to these 4 melodies and pick the one you simply like best.';
+      document.getElementById('prompt-subtext').textContent = 'No music theory needed. Just tap Play, compare the feel, and choose your favorite direction.';
+      document.getElementById('mutation-controls').classList.add('hidden');
+      document.getElementById('mutation-controls').classList.remove('flex');
+      document.getElementById('inline-tutor-banner').classList.add('hidden');
+      document.getElementById('tutor-badge').classList.add('hidden');
+
+      // Reset mode toggle buttons
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        if (b.dataset.mode === 'both') {
+          b.classList.add('bg-white', 'text-stone-900', 'shadow-2xs');
+          b.classList.remove('text-stone-600');
+        } else {
+          b.classList.remove('bg-white', 'text-stone-900', 'shadow-2xs');
+          b.classList.add('text-stone-600');
+        }
+      });
+
+      generateFourCandidates(null);
+      renderMelodyCards();
+      renderCollectionBar();
+      showToast(`Fresh seed generated in ${keyObj.name} (${keyObj.bpm} BPM)`);
+    }
+
+    // =========================================================================
+    // 7. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Mutation mode toggle buttons
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mutationMode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            if (b === btn) {
+              b.classList.add('bg-white', 'text-stone-900', 'shadow-2xs');
+              b.classList.remove('text-stone-600');
+            } else {
+              b.classList.remove('bg-white', 'text-stone-900', 'shadow-2xs');
+              b.classList.add('text-stone-600');
+            }
+          });
+
+          // Immediately regenerate current round's 4 options using the chosen focus
+          const lastPick = state.pickHistory[state.pickHistory.length - 1];
+          if (lastPick) {
+            stopAllPlayback();
+            generateFourCandidates(lastPick);
+            renderMelodyCards();
+            showToast(`Updated variations: ${btn.textContent.trim()}`);
+          }
+        });
+      });
+
+      // Top & Bottom bar buttons
+      document.getElementById('btn-new-seed').addEventListener('click', resetWithNewSeed);
+      document.getElementById('btn-tutor-open').addEventListener('click', openTutorModal);
+      document.getElementById('btn-inline-recap').addEventListener('click', openTutorModal);
+      document.getElementById('btn-tutor-close').addEventListener('click', closeTutorModal);
+      document.getElementById('btn-tutor-done').addEventListener('click', closeTutorModal);
+
+      document.getElementById('tutor-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'tutor-modal') closeTutorModal();
+      });
+
+      document.getElementById('btn-stitch-play').addEventListener('click', () => {
+        if (state.playingId === 'STITCH') {
+          stopAllPlayback();
+        } else {
+          playStitchedSong();
+        }
+      });
+
+      document.getElementById('btn-clear-collection').addEventListener('click', () => {
+        stopAllPlayback();
+        state.collection = [];
+        renderMelodyCards();
+        renderCollectionBar();
+      });
+
+      // Zero-prompt initial boot: generate 4 melodies in C Major immediately
+      generateFourCandidates(null);
+      renderMelodyCards();
+      renderCollectionBar();
+    });
+  </script>
+</body>
+</html>
